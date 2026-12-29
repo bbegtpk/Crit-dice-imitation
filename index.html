@@ -16,7 +16,7 @@ nav{display:flex;gap:4px;padding:6px 8px}
 nav button{flex:1;padding:8px;background:none;font-weight:700;color:var(--mute)}
 nav button.on{background:var(--edge);color:#fff}
 .page{display:none;flex:1;min-height:0;padding:0 8px 8px;overflow:auto;flex-direction:column;gap:8px}
-.page.on{display:flex;animation:l .18s}.page.on.r{animation-name:r}
+.page.on{display:flex;animation:l .1s}.page.on.r{animation-name:r}
 @keyframes l{from{transform:translateX(-30%)}}@keyframes r{from{transform:translateX(30%)}}
 @media(prefers-reduced-motion:reduce){.page{animation:none!important}}
 #res{flex:0 0 27%;min-height:130px;overflow:auto;background:var(--card);border-radius:14px;padding:8px 12px;text-align:center;overflow-wrap:anywhere}
@@ -35,7 +35,7 @@ details{flex:none}summary{padding:12px;border-radius:12px;background:var(--op);f
 .head{display:flex;gap:6px}.head button{padding:10px 14px;font-weight:700}.head button:first-child{flex:1;text-align:left}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;min-height:12px}
 .tile{min-height:96px;padding:6px;background:var(--card);border:3px solid var(--edge);overflow:hidden;overflow-wrap:anywhere;-webkit-touch-callout:none}
-.tile span{font-size:19px;font-weight:700;display:block}.tile span.ico{font-size:40px}
+.tile span{font-size:16px;font-weight:700;display:block}.tile span.ico{font-size:40px}
 .ghost{position:fixed;pointer-events:none;opacity:.85;z-index:9;transform:translate(-50%,-50%) scale(1.08);width:30vw;max-width:140px}
 dialog{width:min(92vw,380px);border:3px solid var(--edge);border-radius:16px;background:var(--card);color:var(--ink)}
 dialog input,dialog select{width:100%;font-size:20px;padding:8px;margin:4px 0 10px}
@@ -46,12 +46,19 @@ dialog button{padding:12px 16px;margin-right:6px;border:2px solid var(--edge)}
 nav button.on{background:none;color:#fff;border-radius:0;box-shadow:0 3px 0 #bbb}
 nav #menu{flex:none;width:44px;font-size:22px}
 dialog textarea{width:100%;margin:8px 0;font:14px monospace}dialog input[type=checkbox]{width:auto}
+#pad{grid-template-columns:repeat(4,1fr);gap:5px}#pad button,#pad .op{grid-column:auto;background:#3d3d3d;color:#fff;border-radius:10px}#pad .bar{grid-column:auto;background:#5a2a1c;border-radius:10px}#pad .roll{grid-column:4;grid-row:span 2;background:var(--go);border-radius:10px}
+#fly{position:fixed;z-index:20;width:140px;display:flex;flex-direction:column-reverse;gap:4px}#fly[hidden]{display:none}#fly button{height:56px;background:#455a64;border:2px solid #999;font-size:22px;font-weight:700;touch-action:none}#fly button.hot{background:var(--edge);color:#000}#fly small{display:block;font-size:12px}
+#favres{position:sticky;top:0;z-index:2;flex:none;height:170px;overflow:auto;background:var(--card);border:2px solid var(--edge);border-radius:14px;padding:6px 44px;text-align:center;overflow-wrap:anywhere}#favres[hidden]{display:none}
+#favres .formula{font-weight:700;color:var(--edge)}#favres .total{font-size:72px;font-weight:900;line-height:1.05}#favres .work{font-size:18px}#favres .dice{color:var(--mute)}#favres button{position:absolute;top:4px;right:4px;width:40px;height:40px}
+#hist b{min-width:60px;font-size:26px;font-weight:900}
+.tile *{pointer-events:none}.sec{flex:none;padding:6px;border-radius:14px;border:1px solid var(--h);background:repeating-linear-gradient(45deg,var(--c) 0 4px,transparent 4px 11px)}
+#sw{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}dialog #sw button{width:44px;height:44px;margin:0;padding:0;border:3px solid transparent}dialog #sw button.on{border-color:#fff}
 </style></head><body><div id="app">
 <nav></nav>
 <section class="page" id="hist"></section>
 <section class="page">
 <div id="res" aria-live="polite"><div id="formula"></div><div id="total"></div><div id="work"></div><div id="dice"></div></div>
-<div class="row"><input id="in" aria-label="Dice expression" placeholder="Type a roll" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="bs" aria-label="Backspace">⌫</button></div>
+<div class="row"><input id="in" aria-label="Dice expression" placeholder="Type a roll" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
 <div id="pad"></div>
 </section>
 <section class="page" id="fav"></section>
@@ -74,7 +81,7 @@ function evaluate(src){
   const eat=re=>{const m=re.exec(s.slice(i));if(m)i+=m[0].length;return m};
   const fmt=v=>String(Math.round(v*10000)/10000);
   function expr(){let a=term(),m;while(m=eat(/^[+-]/)){const b=term();a={v:m[0]=='+'?a.v+b.v:a.v-b.v,t:a.t+m[0]+b.t}}return a}
-  function term(){let a=factor(),m;while(m=eat(/^[*\/]/)){const b=factor();if(m[0]=='/'&&b.v===0)throw'Can’t divide by zero';a={v:m[0]=='*'?a.v*b.v:a.v/b.v,t:a.t+(m[0]=='*'?'×':'÷')+b.t}}return a}
+  function term(){let a=factor(),m;while(m=eat(/^[*\/]/)||(s[i]=='('?['*']:null)){const b=factor();if(m[0]=='/'&&b.v===0)throw'Can’t divide by zero';a={v:m[0]=='*'?a.v*b.v:a.v/b.v,t:a.t+(m[0]=='*'?'×':'÷')+b.t}}return a}
   function factor(){
     if(eat(/^-/)){const a=factor();return{v:-a.v,t:'−'+a.t}}
     if(eat(/^\(/)){const a=expr();if(!eat(/^\)/))throw'Add a closing bracket';return{v:a.v,t:'('+a.t+')'}}
@@ -84,14 +91,23 @@ function evaluate(src){
       count+=n;
       if(n<1||sides<1||count>1000||sides>1000000)throw'Use 1 to 1000 dice with up to 1,000,000 sides';
       const rolls=Array.from({length:n},()=>({v:rnd(sides),keep:true}));
-      const k=eat(/^(kh|kl|dh|dl)(\d*)/);
+      const k=eat(/^(kh|kl|dh|dl)/);let arg='';
       if(k){
-        const q=k[2]===''?1:+k[2],sorted=[...rolls].sort((a,b)=>a.v-b.v);
+        const at=i,die=eat(/^(\d*)d(\d+|%)/);let q=1,c;
+        if(die){
+          const cn=die[1]===''?1:+die[1],cs=die[2]=='%'?100:+die[2];count+=cn;
+          if(cn<1||cs<1||count>1000||cs>1000000)throw'Use 1 to 1000 dice with up to 1,000,000 sides';
+          const cr=Array.from({length:cn},()=>({v:rnd(cs),keep:true}));
+          log.push({name:die[0],rolls:cr});q=cr.reduce((t,r)=>t+r.v,0);
+        }else if(s[i]=='(')q=Math.max(0,Math.floor(factor().v));
+        else if(c=eat(/^\d+/))q=+c[0];
+        arg=s.slice(at,i);
+        const sorted=[...rolls].sort((a,b)=>a.v-b.v);
         if(k[1][1]=='h')sorted.reverse();
         sorted.forEach((r,j)=>r.keep=k[1][0]=='k'?j<q:j>=q);
       }
       const v=rolls.reduce((t,r)=>t+(r.keep?r.v:0),0);
-      log.push({name:m[0]+(k?k[0]:''),rolls});
+      log.push({name:m[0]+(k?k[0]+arg:''),rolls});
       return{v,t:String(v)};
     }
     m=eat(/^\d+(\.\d+)?/);
@@ -103,8 +119,8 @@ function evaluate(src){
   return{total:fmt(r.v),work:r.t,log};
 }
 function family(e){
-  return [...e.toLowerCase().replace(/\s/g,'').matchAll(/(\d*)d(\d+|%)(?:(kh|kl|dh|dl)(\d*))?/g)].map(([,n,s,k,q])=>{
-    n=+n||1;if(k){q=q===''?1:+q;n=k[0]=='k'?Math.min(q,n):Math.max(n-q,0)}return n+'d'+(s=='%'?100:s)}).sort().join('+');
+  return [...e.toLowerCase().replace(/\s/g,'').matchAll(/(\d*)d(\d+|%)(?:(kh|kl|dh|dl)(\d*d(?:\d+|%)|\([^()]*\)|\d*))?/g)].map(([,n,s,k,q])=>{
+    n=+n||1;if(k){if(/[d(]/.test(q))n='?';else{q=q===''?1:+q;n=k[0]=='k'?Math.min(q,n):Math.max(n-q,0)}}return n+'d'+(s=='%'?100:s)}).sort().join('+');
 }
 function groupRolls(list){
   const r=[...list].reverse(),fam=r.map(h=>family(h.e)),seen={};
@@ -135,24 +151,24 @@ function drawHist(){
   const groups=groupRolls(hist);
   $('hist').replaceChildren(...(groups.length?groups.map((g,i)=>{
     const first=g[g.length-1],id=first.at||first.e+(groups.length-i),n={};
-    g.forEach(h=>n[h.e]=(n[h.e]||0)+1);
+    g.forEach(h=>{const k=nameOf(h.e,h.n)||h.e;n[k]=(n[k]||0)+1});
     const top=Object.keys(n).sort((a,b)=>n[b]-n[a]),box=el('details'),head=el('summary',top.slice(0,2).join(', ')+(top.length>2?' +'+(top.length-2)+' more':''));
     box.open=opened.has(id)?opened.get(id):!i;
     head.onclick=()=>opened.set(id,!box.open);
     head.append(el('small',(first.at?stamp(first.at):'Time not recorded')+', '+g.length+(g.length>1?' rolls':' roll')));
-    box.append(head,...g.map(h=>{const b=el('button','','',()=>{inp.value=h.e;show(1,1);roll()}),d=el('div',h.e);d.append(el('small',h.w||''));const q=el('b',h.r);q.style.background=colOf(h.e);b.append(q,d);return b}));
+    box.append(head,...g.map(h=>{const nm=nameOf(h.e,h.n),b=el('button','','',()=>{inp.value=h.e;show(1,1);roll(h.n)}),d=el('div',nm||h.e);d.append(el('small',(nm?h.e+' : ':'')+(h.w||'')));const q=el('b',h.r);q.style.background=colOf(h.e);b.append(q,d);return b}));
     return box;
   }):[el('p','Your rolls will appear here. Tap one to roll it again.')]));
 }
-function roll(){
+function roll(pick){
   const e=inp.value.trim();sync();if(!e)return;
-  $('formula').textContent=e;
+  last={e,n:pick};showName();
   try{
     const r=evaluate(e);
     $('total').textContent=r.total;
     $('work').textContent=r.work+' = '+r.total;
     $('dice').innerHTML=r.log.map(d=>'<div>'+d.name+': '+d.rolls.map(x=>x.keep?x.v:'<s>'+x.v+'</s>').join(', ')+'</div>').join('');
-    hist=[{e,r:r.total,w:r.work,at:Date.now()},...hist].slice(0,500);save('dice-hist',hist);stale=true;
+    hist=[{e,r:r.total,w:r.work,at:Date.now(),n:pick||''},...hist].slice(0,500);save('dice-hist',hist);stale=true;
   }catch(x){$('total').textContent=$('dice').textContent='';$('work').textContent=typeof x=='string'?x:'That expression is too long'}
   $('res').scrollTop=0;
 }
@@ -173,11 +189,16 @@ function editTile(s,t){
   secs.forEach((x,i)=>$('sec').add(new Option(x.name,i,false,x===s)));
 }
 function editSec(s){
-  ask('<label>Section name<input id="nm" maxlength="30"></label>',()=>{const n=$('nm').value.trim()||'Section';if(s)s.name=n;else secs.push({name:n,open:true,tiles:[]})},
+  let col=s?s.col:freeCol();
+  ask('<label>Section name<input id="nm" maxlength="30"></label><div id="sw"></div>',()=>{const n=$('nm').value.trim()||'Section';if(s){s.name=n;s.col=col}else secs.push({name:n,open:true,tiles:[],col})},
     s&&secs.length>1?()=>{secs.splice(secs.indexOf(s),1);secs[0].tiles.push(...s.tiles)}:null);
   $('nm').value=s?s.name:'';
+  PAL.forEach((c,i)=>{const b=el('button','',c===col?'on':'',()=>{col=c;[...$('sw').children].forEach(x=>x.className=x===b?'on':'')});b.type='button';b.style.background=c;b.setAttribute('aria-label',PALN[i]);$('sw').append(b)});
 }
-function commit(){save('dice-favs',secs);drawFav();sync()}
+let last=null;
+function nameOf(e,pick){const norm=x=>x.toLowerCase().replace(/\s/g,''),k=norm(e),l=[...new Set(secs.flatMap(s=>s.tiles).filter(t=>t.label&&norm(t.expr)===k).map(t=>t.label))];return l.includes(pick)?pick:l.join(' / ')}
+function showName(){if(!last)return;const n=nameOf(last.e,last.n);$('formula').textContent=n?n+' · '+last.e:last.e}
+function commit(){save('dice-favs',secs);drawFav();sync();showName();stale=true;if(!tab)drawHist()}
 function isFav(e){const norm=x=>x.toLowerCase().replace(/\s/g,'');return secs.some(s=>s.tiles.some(t=>norm(t.expr)===norm(e)))}
 function sync(){const on=isFav(inp.value.trim()),b=$('star');b.textContent=on?'★':'☆';b.setAttribute('aria-pressed',on)}
 const same=(a,b)=>a.expr.replace(/\s/g,'').toLowerCase()==b.expr.replace(/\s/g,'').toLowerCase()&&a.label==b.label;
@@ -186,8 +207,8 @@ function readData(text){
   const tile=(label,expr)=>{try{evaluate(expr);return{label:label===expr?'':label,expr}}catch(x){skipped++}};
   if(text[0]=='{'){
     const d=JSON.parse(text);if(d.app!='dice-calculator')throw 0;
-    return{skipped,secs:(d.favourites||[]).map(x=>({name:String(x.name),open:!!x.open,tiles:x.tiles.map(t=>tile(String(t.label||''),String(t.expr))).filter(Boolean)})),
-      hist:(d.history||[]).map(h=>({e:String(h.e),r:String(h.r),w:String(h.w||''),at:+h.at||0}))};
+    return{skipped,stay:d.stay,secs:(d.favourites||[]).map(x=>({col:x.col,name:String(x.name),open:!!x.open,tiles:x.tiles.map(t=>tile(String(t.label||''),String(t.expr))).filter(Boolean)})),
+      hist:(d.history||[]).map(h=>({e:String(h.e),r:String(h.r),w:String(h.w||''),at:+h.at||0,n:String(h.n||'')}))};
   }
   const out=[];let sec;
   const section=name=>{sec={name,open:true,tiles:[]};out.push(sec)};
@@ -202,19 +223,20 @@ function readData(text){
 function merge(d,replace){
   if(replace){if(d.secs.length)secs=d.secs;if(d.hist.length)hist=d.hist}
   else{
-    d.secs.forEach(n=>{let to=secs.find(x=>x.name==n.name);if(!to)secs.push(to={name:n.name,open:true,tiles:[]});
+    d.secs.forEach(n=>{let to=secs.find(x=>x.name==n.name);if(!to)secs.push(to={name:n.name,open:true,tiles:[],col:n.col});
       n.tiles.forEach(t=>{if(!secs.some(x=>x.tiles.some(o=>same(o,t))))to.tiles.push(t)})});
     const id=h=>h.at+'|'+h.e+'|'+h.r,have=new Set(hist.map(id));
     hist=hist.concat(d.hist.filter(h=>!have.has(id(h)))).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,500);
   }
 }
 function menu(){
-  dlg.innerHTML='<div><button id="ex">Save backup file</button><button id="cp">Copy backup</button></div><textarea id="tx" rows="6" placeholder="Paste a backup, or rolls like this:&#10;# Attacks&#10;Greatsword: 2d6+7"></textarea><input type="file" id="fl" accept=".json,.txt"><label><input type="checkbox" id="rp"> Replace instead of adding</label><p id="msg" role="status"></p><div><button id="im">Import</button><button id="no">Close</button></div>';
-  const data=()=>JSON.stringify({app:'dice-calculator',version:1,favourites:secs,history:hist}),say=t=>$('msg').textContent=t;
+  dlg.innerHTML='<label><input type="checkbox" id="st"> Stay on Favourites after rolling</label><hr><div><button id="ex">Save backup file</button><button id="cp">Copy backup</button></div><textarea id="tx" rows="6" placeholder="Paste a backup, or rolls like this:&#10;# Attacks&#10;Greatsword: 2d6+7"></textarea><input type="file" id="fl" accept=".json,.txt"><label><input type="checkbox" id="rp"> Replace instead of adding</label><p id="msg" role="status"></p><div><button id="im">Import</button><button id="no">Close</button></div>';
+  const data=()=>JSON.stringify({app:'dice-calculator',version:1,stay,favourites:secs,history:hist}),say=t=>$('msg').textContent=t;
   $('ex').onclick=()=>{const a=document.createElement('a');a.href='data:application/json;charset=utf-8,'+encodeURIComponent(data());a.download='dice-backup.json';a.click();say('Check your downloads. If there’s no file, use Copy backup.')};
+  $('st').checked=stay;$('st').onchange=()=>setStay($('st').checked);
   $('cp').onclick=async()=>{$('tx').value=data();$('tx').select();try{await navigator.clipboard.writeText($('tx').value);say('Copied')}catch(x){say('Select the text in the box and copy it')}};
   $('fl').onchange=async()=>{if($('fl').files[0]){$('tx').value=await $('fl').files[0].text();say('File loaded. Tap Import.')}};
-  $('im').onclick=()=>{try{const d=readData($('tx').value);if(!d.secs.length&&!d.hist.length)throw 0;merge(d,$('rp').checked);save('dice-hist',hist);commit();stale=true;if(!tab)drawHist();say('Imported'+(d.skipped?', skipped '+d.skipped+' unreadable':''))}catch(x){say('Nothing imported. Check the text and try again.')}};
+  $('im').onclick=()=>{try{const d=readData($('tx').value);if(!d.secs.length&&!d.hist.length)throw 0;merge(d,$('rp').checked);if(typeof d.stay=='boolean'){setStay(d.stay);$('st').checked=stay}save('dice-hist',hist);commit();stale=true;if(!tab)drawHist();say('Imported'+(d.skipped?', skipped '+d.skipped+' unreadable':''))}catch(x){say('Nothing imported. Check the text and try again.')}};
   $('no').onclick=()=>dlg.close();
   dlg.showModal();
 }
@@ -229,44 +251,75 @@ function makeTile(s,t,i){
   b.dataset.i=i;b.style.borderColor=colOf(t.expr);
   b.append(el('span',name,[...name].length<=2?'ico':''));
   if(t.label)b.append(el('small',t.expr));
-  let timer,x0,y0,x,y,ghost,moved;
-  const stop=()=>{clearTimeout(timer);if(ghost)ghost.remove();ghost=null;drag=null};
-  b.ontouchstart=e=>{held=false;moved=false;x=x0=e.touches[0].clientX;y=y0=e.touches[0].clientY;
+  let timer,x0,y0,x,y,ghost,moved,touching=false;
+  const stop=()=>{touching=false;clearTimeout(timer);if(ghost)ghost.remove();ghost=null;drag=null};
+  b.ontouchstart=e=>{touching=true;held=false;moved=false;x=x0=e.touches[0].clientX;y=y0=e.touches[0].clientY;
     timer=setTimeout(()=>{held=true;drag=b;ghost=b.cloneNode(true);ghost.classList.add('ghost');ghost.style.left=x+'px';ghost.style.top=y+'px';document.body.append(ghost);navigator.vibrate&&navigator.vibrate(30)},400)};
   b.addEventListener('touchmove',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY;const far=Math.hypot(x-x0,y-y0)>12;
     if(!ghost){if(far)clearTimeout(timer);return}
     e.preventDefault();moved=moved||far;ghost.style.left=x+'px';ghost.style.top=y+'px';
-    if(y>innerHeight-70)$('fav').scrollTop+=12;else if(y<110)$('fav').scrollTop-=12},{passive:false});
-  b.ontouchend=e=>{if(!ghost){clearTimeout(timer);return}e.preventDefault();stop();moved?move(s,t,x,y):editTile(s,t)};
+    if(y>innerHeight-70)$('fav').scrollTop+=12;else if(y<$('fav').getBoundingClientRect().top+(fr.hidden?50:fr.offsetHeight+50))$('fav').scrollTop-=12},{passive:false});
+  b.ontouchend=e=>{if(!ghost){stop();return}e.preventDefault();stop();moved?move(s,t,x,y):editTile(s,t)};
   b.ontouchcancel=stop;
-  b.oncontextmenu=e=>{e.preventDefault();if(!held&&!drag)editTile(s,t)};
-  b.onclick=()=>{inp.value=t.expr;show(1,-1);roll()};
+  b.oncontextmenu=e=>{e.preventDefault();if(!touching&&!held&&!drag)editTile(s,t)};
+  b.onclick=()=>rollFav(t);
   return b;
 }
+let stay=true;try{stay=localStorage.getItem('dice-stay')!=='false'}catch(e){}
+const fr=el('div');fr.id='favres';fr.hidden=true;fr.setAttribute('aria-live','polite');
+['formula','total','work','dice'].forEach(c=>fr.append(el('div','',c)));
+fr.append(el('button','✕','',()=>{fr.hidden=true}));fr.lastChild.setAttribute('aria-label','Close result');
+function setStay(v){stay=v;save('dice-stay',v);if(!v)fr.hidden=true}
+function rollFav(t){
+  inp.value=t.expr;
+  if(!stay)show(1,-1);
+  roll(t.label);
+  if(stay){['formula','total','work','dice'].forEach(c=>fr.querySelector('.'+c).innerHTML=$(c).innerHTML);fr.hidden=false;fr.scrollTop=0}
+}
+const PAL=['#4fc3f7','#ffb74d','#81c784','#f06292','#b39ddb','#fff176','#e57373','#4db6ac'],PALN=['blue','orange','green','pink','purple','yellow','red','teal'];
+const freeCol=()=>PAL.find(c=>!secs.some(s=>s.col===c))||PAL[secs.length%PAL.length];
 function drawFav(){
   const out=[el('small','Tap to roll. Hold and drag to move. Hold and release to edit.')];
   secs.forEach((s,n)=>{
     const wrap=el('div'),head=el('div','','head'),grid=el('div','','grid');
-    wrap.dataset.s=n;
+    wrap.dataset.s=n;if(!PAL.includes(s.col))s.col=freeCol();wrap.className='sec';wrap.style.setProperty('--c',s.col+'38');wrap.style.setProperty('--h',s.col);
     head.append(el('button',(s.open?'▾ ':'▸ ')+s.name,'',()=>{s.open=!s.open;commit()}),el('button','✎','',()=>editSec(s)));
     if(s.open)grid.append(...s.tiles.map((t,i)=>makeTile(s,t,i)));
     wrap.append(head,el('div'),grid);grid.style.marginTop='8px';out.push(wrap);
   });
   out.push(el('button','+ New section','',()=>editSec()));
   out[out.length-1].style.cssText='padding:14px;flex:none';
-  $('fav').replaceChildren(...out);
+  $('fav').replaceChildren(fr,...out);save('dice-favs',secs);
+}
+function keepDrop(k){
+  k.id='kd';k.style.background='#455a64';k.style.touchAction='none';k.setAttribute('aria-label','Keep or drop dice');
+  const fly=el('div');fly.id='fly';fly.hidden=true;document.body.append(fly);
+  let x0,y0,wasOpen;
+  const close=()=>{fly.hidden=true},pick=v=>{type(v);sync();close()};
+  const open=()=>{fly.hidden=false;const r=k.getBoundingClientRect();fly.style.left=r.left+'px';fly.style.bottom=innerHeight-r.top+6+'px'};
+  const at=e=>{const h=document.elementFromPoint(e.clientX,e.clientY),o=h&&h.closest('#fly button');[...fly.children].forEach(c=>c.classList.toggle('hot',c===o));return o};
+  ['kh:keep highest','kl:keep lowest','dh:drop highest','dl:drop lowest'].forEach(x=>{const[v,t]=x.split(':'),b=el('button',v,'',()=>pick(v));b.dataset.v=v;b.append(el('small',t));b.onpointerdown=e=>e.preventDefault();fly.append(b)});
+  k.onpointerdown=e=>{e.preventDefault();k.setPointerCapture(e.pointerId);x0=e.clientX;y0=e.clientY;wasOpen=!fly.hidden;open();at(e)};
+  k.onpointermove=e=>{if(!fly.hidden)at(e)};
+  k.onpointerup=e=>{if(fly.hidden)return;const o=at(e);if(o)pick(o.dataset.v);else if(wasOpen||Math.hypot(e.clientX-x0,e.clientY-y0)>15)close()};
+  k.onpointercancel=close;
+  k.onclick=e=>{if(!e.detail)fly.hidden?open():close()};
+  addEventListener('pointerdown',e=>{if(!k.contains(e.target)&&!fly.contains(e.target))close()},true);
 }
 function type(t){inp.setRangeText(t,inp.selectionStart,inp.selectionEnd,'end');inp.scrollLeft=inp.scrollWidth}
 function back(){const a=inp.selectionStart,b=inp.selectionEnd;if(a!==b)inp.setRangeText('',a,b,'end');else if(a)inp.setRangeText('',a-1,a,'end')}
-'d100 d20 d12 d10 d8 d6 d4 d kh kl dh dl 7 8 9 4 5 6 1 2 3 − 0 + C Roll ☆'.split(' ').forEach(k=>{
-  const die=/^(d\d*|kh|kl|dh|dl)$/.test(k),b=el('button',k,k=='Roll'?'roll':k=='C'||k=='☆'?'bar':/[()÷×−+]/.test(k)?'op':'');
-  if(die){b.style.background=k[0]=='d'&&k[1]!='h'&&k[1]!='l'?colOf(k):'#546e7a';b.style.color=k=='d8'?'#222':'#fff';b.style.gridColumn='span 3'}
+'d4 d6 d8 d10 d12 d20 d100 d ( ) C ⌫ 7 8 9 − 4 5 6 + 1 2 3 Roll kd 0 ☆'.split(' ').forEach(k=>{
+  const die=/^d\d*$/.test(k),b=el('button',k=='kd'?'k/d ▴':k,k=='Roll'?'roll':k=='C'||k=='☆'?'bar':/[()÷×−+]/.test(k)?'op':'');
+  if(die){b.style.background=k[0]=='d'&&k[1]!='h'&&k[1]!='l'?colOf(k):'#546e7a';b.style.color=k=='d8'?'#222':'#fff'}
+  if(k=='kd'){keepDrop(b);$('pad').append(b);return}
+  
   if(k=='☆'){b.id='star';b.setAttribute('aria-label','Save to favourites')}
   b.onpointerdown=e=>e.preventDefault();
   b.onclick=()=>{
     if(k=='Roll')roll();
     else if(k=='☆'){const e=inp.value.trim(),add=()=>secs[0].tiles.push({label:'',expr:e});if(!e||!valid(e))return roll();if(isFav(e)){ask('<p>This roll is already in favourites. Add a duplicate?</p>',add);$('ok').textContent='Add duplicate'}else{add();commit()}}
-    else if(k=='C'){inp.value=$('formula').textContent=$('total').textContent=$('work').textContent=$('dice').textContent=''}
+    else if(k=='⌫')back();
+    else if(k=='C'){last=null;inp.value=$('formula').textContent=$('total').textContent=$('work').textContent=$('dice').textContent=''}
     
     else type({'÷':'/','×':'*','−':'-'}[k]||k);
     sync();
@@ -274,11 +327,10 @@ function back(){const a=inp.selectionStart,b=inp.selectionEnd;if(a!==b)inp.setRa
   $('pad').append(b);
 });
 inp.oninput=sync;
-$('bs').onpointerdown=e=>e.preventDefault();$('bs').onclick=()=>{back();sync()};
 const mb=el('button','⋮','',menu);mb.id='menu';mb.setAttribute('aria-label','Backup and import');nav.append(mb);
 inp.onkeydown=e=>{if(e.key=='Enter')roll()};
 let sx,sy,swiped=false;
-addEventListener('touchstart',e=>{swiped=false;sx=e.touches.length==1&&!dlg.open&&e.target!==inp?e.touches[0].clientX:null;sy=e.touches[0].clientY},{passive:true,capture:true});
+addEventListener('touchstart',e=>{swiped=false;sx=e.touches.length==1&&!dlg.open&&e.target!==inp&&!e.target.closest('#kd,#fly')?e.touches[0].clientX:null;sy=e.touches[0].clientY},{passive:true,capture:true});
 addEventListener('touchend',e=>{if(sx==null||held&&e.target.closest('.tile'))return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
   if(Math.abs(dx)>60&&Math.abs(dx)>1.5*Math.abs(dy)){swiped=true;e.preventDefault();show(tab+(dx<0?1:-1),dx<0?1:-1)}},{passive:false,capture:true});
 addEventListener('click',e=>{if(swiped){swiped=false;e.stopPropagation()}},true);
